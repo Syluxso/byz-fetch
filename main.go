@@ -56,6 +56,7 @@ func main() {
 			"modes":           []string{"static"},
 			"kafka":           kafkaEnabled,
 			"kafkaTopic":      kafkaTopic,
+			"auth":            "jwt",
 		})
 	}))
 	mux.HandleFunc("/api/v1/fetch", withCORS(withJWT(jwks, func(w http.ResponseWriter, r *http.Request) {
@@ -131,7 +132,7 @@ func main() {
 	addr := bind + ":" + port
 	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
-		log.Printf("byz-fetch listening on http://%s jwks=%s kafka=%v topic=%s",
+		log.Printf("byz-fetch listening on http://%s jwks=%s kafka=%v topic=%s auth=jwt",
 			addr, jwksURL, kafkaEnabled, kafkaTopic)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("http: %v", err)

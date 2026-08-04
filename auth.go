@@ -20,8 +20,10 @@ type TokenClaims struct {
 	UserID         string
 	ClientID       string
 	Subject        string
+	GrantType      string
 }
 
+// withJWT requires a valid IAM Bearer JWT (user, service client_credentials, or subject).
 func withJWT(k keyfunc.Keyfunc, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		h := r.Header.Get("Authorization")
@@ -49,9 +51,14 @@ func withJWT(k keyfunc.Keyfunc, next http.HandlerFunc) http.HandlerFunc {
 			UserID:         claimString(claims, "user_id"),
 			ClientID:       claimString(claims, "client_id"),
 			Subject:        claimString(claims, "sub"),
+			GrantType:      claimString(claims, "grant_type"),
 		}
 		if tc.ClientID == "" {
 			tc.ClientID = claimString(claims, "app_id")
+		}
+		// Service tokens set sub=clientId and often omit client_id claim.
+		if tc.ClientID == "" && (tc.GrantType == "client_credentials" || tc.GrantType == "subject") {
+			tc.ClientID = tc.Subject
 		}
 		if tc.OrganizationID == "" {
 			writeProblem(w, http.StatusForbidden, "Forbidden", "token missing organization_id")
